@@ -29,11 +29,11 @@ interface GameState {
 }
 
 const BINGO_ROWS: { letter: string; start: number; end: number }[] = [
-  { letter: "B", start: 1, end: 15 },
-  { letter: "I", start: 16, end: 30 },
-  { letter: "N", start: 31, end: 45 },
-  { letter: "G", start: 46, end: 60 },
-  { letter: "O", start: 61, end: 75 },
+  { letter: "B", start: 1, end: 20 },
+  { letter: "I", start: 21, end: 40 },
+  { letter: "N", start: 41, end: 60 },
+  { letter: "G", start: 61, end: 80 },
+  { letter: "O", start: 81, end: 100 },
 ];
 
 export default function HostPage() {
@@ -141,7 +141,7 @@ export default function HostPage() {
   return (
     <main className="relative min-h-screen p-4 md:p-8 flex justify-center">
       <div className="snow-layer" />
-      <div className="ff-panel relative z-10 w-full max-w-5xl rounded-2xl p-6 md:p-8 space-y-6">
+      <div className="ff-panel relative z-10 w-full max-w-6xl rounded-2xl p-6 md:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#c9a24b]/40 pb-4">
           <div>
             <h1 className="ff-title text-3xl font-bold text-[#f7e6b5]">
@@ -166,7 +166,7 @@ export default function HostPage() {
               {state.currentNumber ? getBallLabel(state.currentNumber) : "—"}
             </p>
             <p className="text-sm text-[#b9ae98] mt-2">
-              {state.drawnNumbers.length} / 75 bolillas
+              {state.drawnNumbers.length} / 100 bolillas
             </p>
           </div>
 
@@ -226,7 +226,7 @@ export default function HostPage() {
         )}
 
         <div className="space-y-2">
-          <h2 className="ff-title text-xl text-[#e0be6f]">Tabla de Bolillas (B-I-N-G-O)</h2>
+          <h2 className="ff-title text-xl text-[#e0be6f]">Tabla de Bolillas (B-I-N-G-O · 1-100)</h2>
           <div className="rounded-xl bg-[#0d1814]/90 border border-[#c9a24b]/50 p-3 space-y-2 overflow-x-auto">
             {BINGO_ROWS.map((row) => {
               const numbers = Array.from(
@@ -235,17 +235,17 @@ export default function HostPage() {
               );
               return (
                 <div key={row.letter} className="flex items-center gap-2 min-w-max">
-                  <div className="ff-title w-9 h-9 rounded-md bg-[#8f1d24] border border-[#e0be6f] text-[#fff6e5] font-bold flex items-center justify-center shrink-0">
+                  <div className="ff-title w-8 h-8 rounded-md bg-[#8f1d24] border border-[#e0be6f] text-[#fff6e5] font-bold flex items-center justify-center shrink-0">
                     {row.letter}
                   </div>
-                  <div className="flex gap-1.5">
+                  <div className="flex gap-1">
                     {numbers.map((num) => {
                       const isDrawn = drawnSet.has(num);
                       const isCurrent = state.currentNumber === num;
                       return (
                         <div
                           key={num}
-                          className={`ff-title w-9 h-9 rounded-md border text-sm font-bold flex items-center justify-center ${
+                          className={`ff-title w-8 h-8 rounded-md border text-xs font-bold flex items-center justify-center ${
                             isCurrent
                               ? "bg-[#c9a24b] border-[#fff6e5] text-[#16100a] ring-2 ring-[#f7e6b5]"
                               : isDrawn

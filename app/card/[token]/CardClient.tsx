@@ -8,6 +8,14 @@ import { getBallLabel, getStageLabel } from "@/lib/bingo";
 
 const STORAGE_KEY = "starlight_bingo_card";
 
+interface StageWinner {
+  token: string;
+  player_name: string;
+  stage: number;
+  pattern: string;
+  winning_ball: number | null;
+}
+
 interface CardPayload {
   token: string;
   playerName: string;
@@ -17,6 +25,7 @@ interface CardPayload {
   currentNumber: number | null;
   currentStage: number;
   wonStages: number[];
+  winners: StageWinner[];
 }
 
 const HEADERS = ["B", "I", "N", "G", "O"];
@@ -77,6 +86,7 @@ export default function CardClient({ token }: { token: string }) {
         ...json,
         currentStage: json.currentStage || 1,
         wonStages: json.wonStages || [],
+        winners: json.winners || [],
       });
       setError("");
     } catch {
@@ -162,6 +172,7 @@ export default function CardClient({ token }: { token: string }) {
               ...prev,
               currentStage: json.nextStage || prev.currentStage,
               wonStages: json.wonStages || prev.wonStages,
+              winners: json.winners || prev.winners,
             }
           : prev
       );
@@ -191,6 +202,11 @@ export default function CardClient({ token }: { token: string }) {
 
   const alreadyWonCurrentStage = data.wonStages.includes(data.currentStage);
   const reachedMaxWins = data.wonStages.length >= 3;
+
+  const winnersByStage = [1, 2, 3].map((stageNum) => ({
+    stageNum,
+    entries: data.winners.filter((w) => w.stage === stageNum),
+  }));
 
   return (
     <main className="relative min-h-screen flex flex-col items-center p-4 md:p-8">
@@ -288,13 +304,33 @@ export default function CardClient({ token }: { token: string }) {
           )}
         </div>
 
-        <div className="mt-5 flex items-center justify-between text-sm text-[#c8bea8]">
-          <span>
-            Bolillas: {data.drawnNumbers.length}/75 · Victorias: {data.wonStages.length}/3
-          </span>
-          <Link href="/" className="underline hover:text-[#f7e6b5]">
-            Inicio
-          </Link>
+        <div className="mt-5 pt-4 border-t border-[#c9a24b]/30 space-y-2">
+          <div className="flex items-center justify-between text-xs uppercase tracking-wider text-[#e0be6f]">
+            <span>Ganadores por etapa</span>
+            <span>Bolillas: {data.drawnNumbers.length}/100</span>
+          </div>
+          <div className="space-y-1.5 text-sm text-[#e6decb]">
+            {winnersByStage.map(({ stageNum, entries }) => (
+              <div
+                key={stageNum}
+                className="flex items-baseline justify-between gap-2 rounded-lg bg-[#0d1814]/70 border border-[#c9a24b]/25 px-3 py-1.5"
+              >
+                <span className="ff-title text-xs text-[#f7e6b5] shrink-0">
+                  {getStageLabel(stageNum)}:
+                </span>
+                <span className="text-right truncate">
+                  {entries.length > 0
+                    ? entries.map((e) => e.player_name).join(", ")
+                    : "Pendiente"}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="pt-1 flex justify-end text-sm text-[#c8bea8]">
+            <Link href="/" className="underline hover:text-[#f7e6b5]">
+              Inicio
+            </Link>
+          </div>
         </div>
       </div>
     </main>

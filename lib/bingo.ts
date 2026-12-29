@@ -9,11 +9,11 @@ export interface BingoCheckResult {
 
 export function generateBingoGrid(): (number | string)[][] {
   const ranges: [number, number][] = [
-    [1, 15],
-    [16, 30],
-    [31, 45],
-    [46, 60],
-    [61, 75],
+    [1, 20],
+    [21, 40],
+    [41, 60],
+    [61, 80],
+    [81, 100],
   ];
 
   const columns: (number | string)[][] = ranges.map(([min, max]) => {
@@ -50,10 +50,10 @@ export function createEmptyMarks(): boolean[][] {
 }
 
 export function getBallLabel(num: number): string {
-  if (num <= 15) return `B-${num}`;
-  if (num <= 30) return `I-${num}`;
-  if (num <= 45) return `N-${num}`;
-  if (num <= 60) return `G-${num}`;
+  if (num <= 20) return `B-${num}`;
+  if (num <= 40) return `I-${num}`;
+  if (num <= 60) return `N-${num}`;
+  if (num <= 80) return `G-${num}`;
   return `O-${num}`;
 }
 

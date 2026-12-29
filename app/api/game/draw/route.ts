@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     const drawn: number[] = res.rows[0]?.drawn_numbers || [];
 
     const available: number[] = [];
-    for (let i = 1; i <= 75; i++) {
+    for (let i = 1; i <= 100; i++) {
       if (!drawn.includes(i)) {
         available.push(i);
       }

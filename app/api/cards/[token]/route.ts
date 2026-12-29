@@ -25,6 +25,10 @@ export async function GET(
       [token]
     );
 
+    const winnersRes = await pool.query(
+      "SELECT token, player_name, stage, pattern, winning_ball, won_at FROM bingo_winners ORDER BY stage ASC, won_at ASC, id ASC"
+    );
+
     const card = cardRes.rows[0];
     const game = gameRes.rows[0] || {
       drawn_numbers: [],
@@ -44,6 +48,7 @@ export async function GET(
       currentNumber: game.current_number,
       currentStage: game.current_stage || 1,
       wonStages: wonStagesRes.rows.map((r) => Number(r.stage)),
+      winners: winnersRes.rows,
     });
   } catch {
     return NextResponse.json({ error: "Failed to load card" }, { status: 500 });
