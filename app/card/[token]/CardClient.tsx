@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Star, RefreshCw } from "lucide-react";
-import { getBallLabel } from "@/lib/bingo";
+import { getBallLabel, getStageLabel } from "@/lib/bingo";
 
 const STORAGE_KEY = "starlight_bingo_card";
 
@@ -15,6 +15,8 @@ interface CardPayload {
   marks: boolean[][];
   drawnNumbers: number[];
   currentNumber: number | null;
+  currentStage: number;
+  wonStages: number[];
 }
 
 const HEADERS = ["B", "I", "N", "G", "O"];
@@ -71,7 +73,11 @@ export default function CardClient({ token }: { token: string }) {
         );
       } catch {}
 
-      setData(json);
+      setData({
+        ...json,
+        currentStage: json.currentStage || 1,
+        wonStages: json.wonStages || [],
+      });
       setError("");
     } catch {
       if (seq === fetchSeqRef.current) {
@@ -131,6 +137,7 @@ export default function CardClient({ token }: { token: string }) {
   }
 
   async function claimBingo() {
+    if (!data) return;
     setBingoStatus("");
     const res = await fetch(`/api/cards/${token}/bingo`, { method: "POST" });
     if (res.status === 404 || res.status === 410) {
@@ -144,14 +151,22 @@ export default function CardClient({ token }: { token: string }) {
         (json.matchedCells || []).map(([r, c]: [number, number]) => `${r}-${c}`)
       );
       setMatchedSet(coords);
-      const count = Array.isArray(json.winners) ? json.winners.length : 1;
       setBingoStatus(
-        count > 1
-          ? `¡BINGO VALIDADO (${json.pattern})! Hay empate con ${count} jugadores.`
-          : `¡BINGO VALIDADO (${json.pattern})!`
+        `¡Validado! Ganaste la etapa ${json.validatedStage} (${getStageLabel(
+          json.validatedStage
+        )}): ${json.pattern}.`
+      );
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              currentStage: json.nextStage || prev.currentStage,
+              wonStages: json.wonStages || prev.wonStages,
+            }
+          : prev
       );
     } else {
-      setBingoStatus(json.message || "Aún no completas una línea válida.");
+      setBingoStatus(json.message || "Aún no completas la etapa actual.");
     }
   }
 
@@ -174,6 +189,9 @@ export default function CardClient({ token }: { token: string }) {
     );
   }
 
+  const alreadyWonCurrentStage = data.wonStages.includes(data.currentStage);
+  const reachedMaxWins = data.wonStages.length >= 3;
+
   return (
     <main className="relative min-h-screen flex flex-col items-center p-4 md:p-8">
       <div className="snow-layer" />
@@ -191,17 +209,25 @@ export default function CardClient({ token }: { token: string }) {
           <button
             onClick={fetchCard}
             className="p-2 rounded-lg border border-[#c9a24b]/60 text-[#e0be6f] hover:bg-[#c9a24b]/10 cursor-pointer"
-            title="Actualizar"
+            title="Forzar sincronización con el servidor"
           >
             <RefreshCw className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="mb-5 rounded-xl bg-[#0d1814]/90 border border-[#c9a24b]/50 p-3 flex items-center justify-between">
-          <span className="text-base md:text-lg text-[#d9cfb8]">Última bolilla cantada:</span>
-          <span className="ff-title text-2xl font-bold text-[#e0be6f]">
-            {data.currentNumber ? getBallLabel(data.currentNumber) : "—"}
-          </span>
+        <div className="mb-4 grid grid-cols-2 gap-3">
+          <div className="rounded-xl bg-[#0d1814]/90 border border-[#c9a24b]/50 p-3">
+            <p className="text-xs uppercase text-[#b9ae98]">Etapa Actual</p>
+            <p className="ff-title text-lg font-bold text-[#f7e6b5]">
+              {getStageLabel(data.currentStage)}
+            </p>
+          </div>
+          <div className="rounded-xl bg-[#0d1814]/90 border border-[#c9a24b]/50 p-3 flex items-center justify-between">
+            <span className="text-sm text-[#d9cfb8]">Última:</span>
+            <span className="ff-title text-2xl font-bold text-[#e0be6f]">
+              {data.currentNumber ? getBallLabel(data.currentNumber) : "—"}
+            </span>
+          </div>
         </div>
 
         <div className="grid grid-cols-5 gap-2 mb-2">
@@ -248,9 +274,14 @@ export default function CardClient({ token }: { token: string }) {
         <div className="mt-5 space-y-2">
           <button
             onClick={claimBingo}
-            className="ff-btn-gold w-full rounded-lg py-3 text-lg font-bold tracking-wider uppercase cursor-pointer"
+            disabled={alreadyWonCurrentStage || reachedMaxWins}
+            className="ff-btn-gold w-full rounded-lg py-3 text-lg font-bold tracking-wider uppercase cursor-pointer disabled:opacity-50"
           >
-            ¡Cantar BINGO!
+            {reachedMaxWins
+              ? "Completaste las 3 victorias"
+              : alreadyWonCurrentStage
+              ? `Ya ganaste ${getStageLabel(data.currentStage)}`
+              : `Cantar: ${getStageLabel(data.currentStage)}`}
           </button>
           {bingoStatus && (
             <p className="text-center text-lg text-[#f7e6b5] font-semibold">{bingoStatus}</p>
@@ -258,7 +289,9 @@ export default function CardClient({ token }: { token: string }) {
         </div>
 
         <div className="mt-5 flex items-center justify-between text-sm text-[#c8bea8]">
-          <span>Bolillas cantadas: {data.drawnNumbers.length} / 75</span>
+          <span>
+            Bolillas: {data.drawnNumbers.length}/75 · Victorias: {data.wonStages.length}/3
+          </span>
           <Link href="/" className="underline hover:text-[#f7e6b5]">
             Inicio
           </Link>

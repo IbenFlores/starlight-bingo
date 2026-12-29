@@ -3,19 +3,18 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { Dices, RotateCcw, Copy, Check, Trash2 } from "lucide-react";
-import { getBallLabel } from "@/lib/bingo";
+import { getBallLabel, getStageLabel } from "@/lib/bingo";
 
 interface CardSummary {
   token: string;
   player_name: string;
   bingo_won?: boolean;
-  winning_pattern?: string | null;
-  winning_ball?: number | null;
 }
 
 interface WinnerEntry {
   token: string;
   player_name: string;
+  stage: number;
   pattern: string;
   winning_ball: number | null;
   won_at: string;
@@ -24,15 +23,25 @@ interface WinnerEntry {
 interface GameState {
   drawnNumbers: number[];
   currentNumber: number | null;
+  currentStage: number;
   cards: CardSummary[];
   winners: WinnerEntry[];
 }
+
+const BINGO_ROWS: { letter: string; start: number; end: number }[] = [
+  { letter: "B", start: 1, end: 15 },
+  { letter: "I", start: 16, end: 30 },
+  { letter: "N", start: 31, end: 45 },
+  { letter: "G", start: 46, end: 60 },
+  { letter: "O", start: 61, end: 75 },
+];
 
 export default function HostPage() {
   const [password, setPassword] = useState("");
   const [state, setState] = useState<GameState>({
     drawnNumbers: [],
     currentNumber: null,
+    currentStage: 1,
     cards: [],
     winners: [],
   });
@@ -47,6 +56,7 @@ export default function HostPage() {
       setState({
         drawnNumbers: json.drawnNumbers || [],
         currentNumber: json.currentNumber ?? null,
+        currentStage: json.currentStage || 1,
         cards: json.cards || [],
         winners: json.winners || [],
       });
@@ -76,7 +86,7 @@ export default function HostPage() {
   }
 
   async function handleReset() {
-    if (!confirm("¿Reiniciar todas las bolillas cantadas y ganadores?")) return;
+    if (!confirm("¿Reiniciar todas las bolillas cantadas, etapa y ganadores?")) return;
     setStatus("");
     const res = await fetch("/api/game/reset", {
       method: "POST",
@@ -126,16 +136,23 @@ export default function HostPage() {
     setTimeout(() => setCopiedToken(null), 1500);
   }
 
+  const drawnSet = new Set(state.drawnNumbers);
+
   return (
     <main className="relative min-h-screen p-4 md:p-8 flex justify-center">
       <div className="snow-layer" />
-      <div className="ff-panel relative z-10 w-full max-w-4xl rounded-2xl p-6 md:p-8 space-y-6">
+      <div className="ff-panel relative z-10 w-full max-w-5xl rounded-2xl p-6 md:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#c9a24b]/40 pb-4">
           <div>
             <h1 className="ff-title text-3xl font-bold text-[#f7e6b5]">
               Panel del Anfitrión
             </h1>
-            <p className="text-lg text-[#d9cfb8]">Control de partida para Discord</p>
+            <p className="text-lg text-[#d9cfb8]">
+              Etapa actual:{" "}
+              <span className="text-[#f7e6b5] font-semibold">
+                {getStageLabel(state.currentStage)}
+              </span>
+            </p>
           </div>
           <Link href="/" className="ff-title text-sm text-[#e0be6f] underline">
             Inicio
@@ -183,27 +200,24 @@ export default function HostPage() {
 
         {state.winners.length > 0 && (
           <div className="rounded-xl bg-[#3a1216]/90 border-2 border-[#f7e6b5] p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="ff-title text-xl font-bold text-[#f7e6b5]">
-                {state.winners.length > 1
-                  ? `¡Empate! (${state.winners.length} ganadores)`
-                  : "¡Tenemos Bingo!"}
-              </h2>
-              {state.currentNumber !== null && (
-                <span className="ff-title text-sm text-[#fff6e5]">
-                  Bolilla actual: {getBallLabel(state.currentNumber)}
-                </span>
-              )}
-            </div>
+            <h2 className="ff-title text-xl font-bold text-[#f7e6b5]">
+              Ganadores Validados
+            </h2>
             <div className="grid sm:grid-cols-2 gap-2">
               {state.winners.map((w) => (
                 <div
-                  key={`${w.token}-${w.winning_ball ?? "none"}`}
-                  className="rounded-lg bg-[#0d1814]/80 border border-[#e0be6f]/60 px-3 py-2 flex items-center justify-between"
+                  key={`${w.token}-${w.stage}`}
+                  className="rounded-lg bg-[#0d1814]/85 border border-[#e0be6f]/60 px-3 py-2 flex flex-col"
                 >
-                  <span className="font-semibold text-[#fff6e5]">{w.player_name}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#fff6e5]">{w.player_name}</span>
+                    <span className="ff-title text-xs px-2 py-0.5 rounded bg-[#c9a24b] text-[#16100a] font-bold">
+                      Etapa {w.stage}
+                    </span>
+                  </div>
                   <span className="text-sm text-[#e0be6f]">
-                    {w.pattern} · {w.winning_ball ? getBallLabel(w.winning_ball) : "—"}
+                    {getStageLabel(w.stage)} · {w.pattern} ·{" "}
+                    {w.winning_ball ? getBallLabel(w.winning_ball) : "—"}
                   </span>
                 </div>
               ))}
@@ -212,16 +226,41 @@ export default function HostPage() {
         )}
 
         <div className="space-y-2">
-          <h2 className="ff-title text-xl text-[#e0be6f]">Historial Cantado</h2>
-          <div className="flex flex-wrap gap-2">
-            {[...state.drawnNumbers].reverse().map((num) => (
-              <span
-                key={num}
-                className="ff-title px-3 py-1 rounded-md bg-[#13261f] border border-[#c9a24b]/60 text-[#fff6e5]"
-              >
-                {getBallLabel(num)}
-              </span>
-            ))}
+          <h2 className="ff-title text-xl text-[#e0be6f]">Tabla de Bolillas (B-I-N-G-O)</h2>
+          <div className="rounded-xl bg-[#0d1814]/90 border border-[#c9a24b]/50 p-3 space-y-2 overflow-x-auto">
+            {BINGO_ROWS.map((row) => {
+              const numbers = Array.from(
+                { length: row.end - row.start + 1 },
+                (_, i) => row.start + i
+              );
+              return (
+                <div key={row.letter} className="flex items-center gap-2 min-w-max">
+                  <div className="ff-title w-9 h-9 rounded-md bg-[#8f1d24] border border-[#e0be6f] text-[#fff6e5] font-bold flex items-center justify-center shrink-0">
+                    {row.letter}
+                  </div>
+                  <div className="flex gap-1.5">
+                    {numbers.map((num) => {
+                      const isDrawn = drawnSet.has(num);
+                      const isCurrent = state.currentNumber === num;
+                      return (
+                        <div
+                          key={num}
+                          className={`ff-title w-9 h-9 rounded-md border text-sm font-bold flex items-center justify-center ${
+                            isCurrent
+                              ? "bg-[#c9a24b] border-[#fff6e5] text-[#16100a] ring-2 ring-[#f7e6b5]"
+                              : isDrawn
+                              ? "bg-[#9c242b] border-[#f7e6b5] text-[#fff6e5]"
+                              : "bg-[#13261f] border-[#c9a24b]/30 text-[#7e7768]"
+                          }`}
+                        >
+                          {num}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -239,11 +278,6 @@ export default function HostPage() {
                   <span className="text-lg font-semibold text-[#f6efe2] truncate">
                     {card.player_name}
                   </span>
-                  {card.bingo_won && (
-                    <span className="ff-title text-xs px-2 py-0.5 rounded bg-[#c9a24b] text-[#16100a] font-bold shrink-0">
-                      BINGO
-                    </span>
-                  )}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <button

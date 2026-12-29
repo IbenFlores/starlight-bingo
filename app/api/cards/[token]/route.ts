@@ -17,11 +17,20 @@ export async function GET(
     }
 
     const gameRes = await pool.query(
-      "SELECT drawn_numbers, current_number FROM games WHERE id = 1"
+      "SELECT drawn_numbers, current_number, current_stage FROM games WHERE id = 1"
+    );
+
+    const wonStagesRes = await pool.query(
+      "SELECT stage FROM bingo_winners WHERE token = $1 ORDER BY stage ASC",
+      [token]
     );
 
     const card = cardRes.rows[0];
-    const game = gameRes.rows[0] || { drawn_numbers: [], current_number: null };
+    const game = gameRes.rows[0] || {
+      drawn_numbers: [],
+      current_number: null,
+      current_stage: 1,
+    };
 
     return NextResponse.json({
       token: card.token,
@@ -33,6 +42,8 @@ export async function GET(
       winningBall: card.winning_ball,
       drawnNumbers: game.drawn_numbers,
       currentNumber: game.current_number,
+      currentStage: game.current_stage || 1,
+      wonStages: wonStagesRes.rows.map((r) => Number(r.stage)),
     });
   } catch {
     return NextResponse.json({ error: "Failed to load card" }, { status: 500 });

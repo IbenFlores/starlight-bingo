@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     }
 
     await pool.query(
-      "UPDATE games SET drawn_numbers = '{}', current_number = NULL, updated_at = NOW() WHERE id = 1"
+      "UPDATE games SET drawn_numbers = '{}', current_number = NULL, current_stage = 1, updated_at = NOW() WHERE id = 1"
     );
     await pool.query("DELETE FROM bingo_winners");
     await pool.query(
